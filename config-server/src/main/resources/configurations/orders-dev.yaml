@@ -7,7 +7,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: root
     url: jdbc:mysql://${myapp.DB-server}:${myapp.DB-port}/${myapp.DB-name}
-    password: E15@root
+    password: Uday4340955c@1
 
   jpa:
     hibernate:

@@ -3,10 +3,11 @@ spring:
     name: books
     version: v1
   datasource:
+    # Edit these four settings to connect to your MySQL instance.
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: root
+    password: "Uday4340955c@1"
     url: jdbc:mysql://${myapp.DB-server}:${myapp.DB-port}/${myapp.DB-name}
-    password: E15@root
   jpa:
     hibernate:
       ddl-auto: update
@@ -17,9 +18,9 @@ server:
 
 myapp:
   server: localhost
-  DB-server: localhost
-  DB-port: 3306
-  DB-name: books_service
+  DB-server: localhost       # MySQL host
+  DB-port: 3306              # MySQL port
+  DB-name: books_service     # Database/schema name
   openapi:
     dev-url: http://${myapp.server}:${server.port}
     qa-url: http://${myapp.server}:${server.port}

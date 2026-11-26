@@ -1,21 +1,9 @@
-version: "3.8"
 services:
+  # Central configuration and service discovery
   config-server:
     image: bookstore/configserver:latest
     ports:
       - "8888:8888"
-    networks:
-      - bookstore-network
-
-  rabbitmq:
-    image: rabbitmq:3-management-alpine
-    container_name: 'rabbitmq'
-    ports:
-      - 5672:5672
-      - 15672:15672
-    volumes:
-      - ~/.docker-conf/rabbitmq/data/:/var/lib/rabbitmq/
-      - ~/.docker-conf/rabbitmq/log/:/var/log/rabbitmq
     networks:
       - bookstore-network
 
@@ -33,7 +21,20 @@ services:
         window: 120s
     environment:
       SPRING_PROFILE_ACTIVE: default
-      SPRING_CONFIG_IMPORT: configserver:http://configserver:8888/
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8888/"
+    networks:
+      - bookstore-network
+
+  # Messaging and email
+  rabbitmq:
+    image: rabbitmq:3-management-alpine
+    container_name: rabbitmq
+    ports:
+      - "5672:5672"
+      - "15672:15672"
+    volumes:
+      - "~/.docker-conf/rabbitmq/data/:/var/lib/rabbitmq/"
+      - "~/.docker-conf/rabbitmq/log/:/var/log/rabbitmq"
     networks:
       - bookstore-network
 
@@ -41,8 +42,6 @@ services:
     image: bookstore/mail-service:latest
     ports:
       - "8885:8885"
-    networks:
-      - bookstore-network
     depends_on:
       - config-server
       - eureka-server
@@ -54,9 +53,12 @@ services:
         window: 120s
     environment:
       SPRING_PROFILE_ACTIVE: default
-      SPRING_CONFIG_IMPORT: configserver:http://configserver:8888/
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://configserver:8090/
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8888/"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://configserver:8090/"
+    networks:
+      - bookstore-network
 
+  # Public API entry point
   API-gateway:
     image: bookstore/api-gateway:latest
     ports:
@@ -72,24 +74,26 @@ services:
         window: 120s
     environment:
       SPRING_PROFILE_ACTIVE: default
-      SPRING_CONFIG_IMPORT: configserver:http://configserver:8888/
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://configserver:8090/
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8888/"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://configserver:8090/"
     networks:
       - bookstore-network
 
+  # Book service and its MySQL database
   books-service-db:
     image: mysql:8.4
     restart: always
     env_file:
       - ./.env
     ports:
-      - '3307:3306'
+      - "3307:3306"
     expose:
-      - '3306'
+      - "3306"
     volumes:
-      - ./mysql-dump:/docker-entrypoint-initdb.d
+      - "./mysql-dump:/docker-entrypoint-initdb.d"
     networks:
       - bookstore-network
+
   books-service:
     image: bookstore/books-service:latest
     ports:
@@ -97,6 +101,7 @@ services:
     depends_on:
       - config-server
       - eureka-server
+      - books-service-db
     deploy:
       restart_policy:
         condition: on-failure
@@ -105,8 +110,23 @@ services:
         window: 120s
     environment:
       SPRING_PROFILE_ACTIVE: default
-      SPRING_CONFIG_IMPORT: configserver:http://configserver:8888/
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://configserver:8090/
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8888/"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://configserver:8090/"
+    networks:
+      - bookstore-network
+
+  # User service and its MySQL database
+  users-service-db:
+    image: mysql:8.4
+    restart: always
+    env_file:
+      - ./.env
+    ports:
+      - "3308:3306"
+    expose:
+      - "3306"
+    volumes:
+      - "./mysql-dump:/docker-entrypoint-initdb.d"
     networks:
       - bookstore-network
 
@@ -117,6 +137,7 @@ services:
     depends_on:
       - config-server
       - eureka-server
+      - users-service-db
     deploy:
       restart_policy:
         condition: on-failure
@@ -125,21 +146,23 @@ services:
         window: 120s
     environment:
       SPRING_PROFILE_ACTIVE: default
-      SPRING_CONFIG_IMPORT: configserver:http://configserver:8888/
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://configserver:8090/
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8888/"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://configserver:8090/"
     networks:
       - bookstore-network
-  users-service-db:
+
+  # Order service and its MySQL database
+  orders-service-db:
     image: mysql:8.4
     restart: always
     env_file:
       - ./.env
     ports:
-      - '3308:3306'
+      - "3309:3306"
     expose:
-      - '3306'
+      - "3306"
     volumes:
-      - ./mysql-dump:/docker-entrypoint-initdb.d
+      - "./mysql-dump:/docker-entrypoint-initdb.d"
     networks:
       - bookstore-network
 
@@ -150,6 +173,7 @@ services:
     depends_on:
       - config-server
       - eureka-server
+      - orders-service-db
     deploy:
       restart_policy:
         condition: on-failure
@@ -158,27 +182,22 @@ services:
         window: 120s
     environment:
       SPRING_PROFILE_ACTIVE: default
-      SPRING_CONFIG_IMPORT: configserver:http://configserver:8888/
-      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: http://configserver:8090/
+      SPRING_CONFIG_IMPORT: "configserver:http://configserver:8888/"
+      EUREKA_CLIENT_SERVICEURL_DEFAULTZONE: "http://configserver:8090/"
     networks:
       - bookstore-network
-  orders-service-db:
-    image: mysql:8.4
-    restart: always
-    env_file:
-      - ./.env
-    ports:
-      - '3309:3306'
-    expose:
-      - '3306'
-    volumes:
-      - ./mysql-dump:/docker-entrypoint-initdb.d
-    networks:
-      - bookstore-network
+
+  # Distributed tracing
   zipkin:
     image: openzipkin/zipkin
     container_name: zipkin
     environment:
-      - STORAGE_TYPE=mem
+      STORAGE_TYPE: mem
     ports:
-      - '9411:9411'
+      - "9411:9411"
+    networks:
+      - bookstore-network
+
+networks:
+  bookstore-network:
+    driver: bridge

@@ -10,17 +10,37 @@ spring:
       discovery:
         locator:
           enabled: true
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowedOrigins: "http://localhost:5173"
+            allowedMethods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - OPTIONS
+            allowedHeaders: "*"
+            maxAge: 3600
       routes:
         - id: orders
           uri: http://localhost:8083
           predicates:
             - Path=/v1/orders/**
+        - id: payment-methods
+          uri: http://localhost:8083
+          predicates:
+            - Path=/v1/paymentmethods/**
+        - id: shippers
+          uri: http://localhost:8083
+          predicates:
+            - Path=/v1/shippers/**
         - id: books
           uri: http://localhost:8081
           predicates:
             - Path=/v1/books/**
         - id: users
-          uri: http://users:8082
+          uri: http://localhost:8082
           predicates:
             - Path=/v1/users/**
 

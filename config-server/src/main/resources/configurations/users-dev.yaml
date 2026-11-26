@@ -7,7 +7,7 @@ spring:
     driver-class-name: com.mysql.cj.jdbc.Driver
     username: root
     url: jdbc:mysql://${myapp.DB-server}:${myapp.DB-port}/${myapp.DB-name}
-    password: E15@root
+    password: Uday4340955c@1
   mail:
     properties:
       mail:
@@ -44,9 +44,9 @@ spring:
 
   rabbitmq:
     host: localhost
-    password: guest
+    password: Uday
     port: 5672
-    username: guest
+    username: ibest@123
 
 server:
   port: '8082'
